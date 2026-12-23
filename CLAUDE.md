@@ -9,6 +9,16 @@ Brazilian Portuguese, money is Paraguayan guaraní (Gs/PYG), some Spanish terms
 1. **`main.py`** — Python Telegram bot. Flask webhook on Render, auto-deploys from
    `main`. Writes expenses directly to a Google Sheet via `gspread` + a service
    account `credentials.json` (never in git). **This is production.**
+   It runs on Render's free plan, which sleeps after 15 min idle — and since
+   2026-12-17 Render answers Telegram's webhook calls to a sleeping service
+   with `429` and never wakes it (Telegram's `getWebhookInfo` shows
+   `last_error_message: 429`; nothing appears in the bot's logs). The bot is
+   kept awake by the Supabase cron job `keep-telegram-bot-awake`
+   (`web/supabase/migrations/20261223153527_keep_telegram_bot_awake.sql`): a
+   GET to `/` every 10 min, 06:00–23:59 Paraguay time. "Bot not answering" →
+   check `cron.job_run_details` / `net._http_response` in Supabase first, then
+   Render logs. Pinging 24/7 would nearly exhaust the workspace's 750 free
+   Render hours, and exceeding them suspends every free service.
 2. **`web/`** — Next.js 16 + React 19 + Supabase app. Migration target, partially
    built. The bot now mirrors every expense straight into the same Supabase DB
    (see the Supabase mirror rules below), so the tables hold real data — but the
